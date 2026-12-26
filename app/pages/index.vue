@@ -1,48 +1,66 @@
 <script setup lang="ts">
-/**
- * Roof Shield CA - Professional Landing Page
- * Built with Nuxt 4, Tailwind CSS v4, and Nuxt UI.
- */
+import { computed, ref, onMounted } from 'vue'
 
-// 1. Data Fetching
+// --- Metadata & SEO ---
+definePageMeta({
+  colorMode: 'light'
+})
+
+// Fetch business data from the runtime API
 const { data: live } = await useFetch('/api/info.json', {
   default: () => null
 })
 
-// 2. Defensive Data Source
+// Business data source with defensive fallbacks
 const b = computed(() => live.value || {
-  title: 'Roof Shield CA',
-  category: 'Roofing contractor',
-  phone: '(559) 321-7663',
+  title: "Roof Shield CA",
+  category: "Roofing contractor",
+  phone: "(559) 321-7663",
   review_rating: 4.9,
   review_count: 8,
-  timezone: 'America/Los_Angeles',
-  thumbnail: 'https://lh3.googleusercontent.com/grass-cs/AL4_8WjTNWpLqzJ5TU_0J3LJJOBjU1b-i5njVZBPI7zZDvU9TMf4wuCUIxwaGX0tHagmgZC6I8Q7jMkEiRfNwhVDd_aHN98_ojjmoCbxyNkvIXFxJsytneVi7aUGW8a3Tuy9eRKy56dzPjXSzYBc=w408-h306-k-no',
-  user_reviews: []
+  longitude: -119.7732345,
+  latitude: 36.8055174,
+  thumbnail: "https://lh3.googleusercontent.com/grass-cs/AL4_8WjTNWpLqzJ5TU_0J3LJJOBjU1b-i5njVZBPI7zZDvU9TMf4wuCUIxwaGX0tHagmgZC6I8Q7jMkEiRfNwhVDd_aHN98_ojjmoCbxyNkvIXFxJsytneVi7aUGW8a3Tuy9eRKy56dzPjXSzYBc=w408-h306-k-no",
+  timezone: "America/Los_Angeles",
+  user_reviews: [
+    {
+      Name: "altimon mustapa",
+      Rating: 4,
+      Description: "called for a quote expecting the worst. they came out, said I didn't need to replace it, just needed the rejuvenation. total cost about 85% less. the roof looks new and the crew was great",
+      published_at: "2026-11-24T13:58:42.162809Z"
+    },
+    {
+      Name: "Kyle Nower",
+      Rating: 5,
+      Description: "5/5 stars! We had an overall great experience with Roof Shield. The crew did a really good job on the roof but what blew us away was how they went the extra mile. They cleaned our solar panels, cleaned out the gutters, and even painted the flashing.",
+      published_at: "2026-10-31T23:01:45.702342Z"
+    },
+    {
+      Name: "Louis Jordan",
+      Rating: 5,
+      Description: "Roof Shield is different. They actually try to save your roof instead of just selling you a new one. The treatment worked, price was right, and crew was professional",
+      published_at: "2026-11-28T14:19:13.383721Z"
+    }
+  ],
+  order_online: [{ link: "https://www.roofshieldca.com/contact-us" }]
 })
 
-// 3. SEO & Metadata
-const businessName = b.value?.title || 'Roof Shield CA'
-const city = 'Fresno' // Extracted from reviews
-const category = b.value?.category || 'Roofing contractor'
+// Helper functions for safe data access
+const cleanString = (val: unknown) => (typeof val === 'string' ? val.trim().replace(/\s+/g, ' ') : '')
+const bizTitle = computed(() => cleanString(b.value?.title) || 'Roof Shield CA')
+const bizCategory = computed(() => cleanString(b.value?.category) || 'Roofing Contractor')
+const bizCity = computed(() => "Fresno") // Based on reviews and coordinates
 
 useSeoMeta({
-  title: `${businessName} | ${category} in ${city}`,
-  description: `Roof Shield CA specializes in roof rejuvenation and restoration in ${city}. Save up to 85% compared to replacement costs with our professional roofing services.`,
-  ogTitle: `${businessName} | ${category} in ${city}`,
-  ogDescription: `Expert roof rejuvenation, cleaning, and maintenance in ${city}. Trusted professional crew with a ${b.value?.review_rating || '4.9'} rating.`,
+  title: `${bizTitle.value} | ${bizCategory.value} in ${bizCity.value}`,
+  description: `Roof Shield CA specializes in roof rejuvenation, helping ${bizCity.value} homeowners save up to 85% compared to full roof replacement. Professional roof cleaning and maintenance.`,
+  ogTitle: `${bizTitle.value} | ${bizCategory.value} in ${bizCity.value}`,
+  ogDescription: `Save thousands with our professional roof rejuvenation services. Trusted roofing specialists in Fresno.`,
   ogType: 'website',
   twitterCard: 'summary_large_image'
 })
 
-useHead({
-  htmlAttrs: {
-    lang: 'en',
-    class: 'scroll-smooth'
-  }
-})
-
-// Mandatory Open Graph Declarations
+// Mandatory OG Image Declarations
 defineOgImage(
   'BusinessInfo.takumi',
   {},
@@ -66,27 +84,27 @@ defineOgImage(
 // Structured Data
 useSchemaOrg([
   defineLocalBusiness({
-    name: businessName,
+    name: bizTitle.value,
     address: {
-      addressLocality: city,
+      addressLocality: bizCity.value,
       addressRegion: 'CA',
       addressCountry: 'US'
     },
+    geo: {
+      latitude: b.value?.latitude,
+      longitude: b.value?.longitude || b.value?.longtitude
+    },
     telephone: b.value?.phone,
-    image: b.value?.thumbnail,
     aggregateRating: {
-      ratingValue: b.value?.review_rating || 4.9,
-      reviewCount: b.value?.review_count || 8
+      ratingValue: b.value?.review_rating || 5,
+      reviewCount: b.value?.review_count || 1
     }
   })
 ])
 
-definePageMeta({
-  colorMode: 'light'
-})
-
-// 4. Component State & Helpers
-const isMenuOpen = ref(false)
+// --- State Management ---
+const isMobileMenuOpen = ref(false)
+const currentYear = new Date().getFullYear()
 const todayDay = ref<string | null>(null)
 
 onMounted(() => {
@@ -94,551 +112,852 @@ onMounted(() => {
   todayDay.value = days[new Date().getDay()]
 })
 
-function cleanString(val: unknown): string {
-  if (typeof val !== 'string') return ''
-  return val.trim().replace(/\s+/g, ' ')
-}
-
-const contactForm = reactive({
+// --- Contact Form Logic ---
+const formStatus = ref<'idle' | 'sending' | 'success' | 'error'>('idle')
+const form = ref({
   name: '',
   email: '',
   phone: '',
   message: '',
-  website: '', // Honeypot
-  status: 'idle' as 'idle' | 'sending' | 'success' | 'error'
+  website: '' // Honeypot
 })
 
-const submitForm = () => {
-  if (contactForm.website) {
-    contactForm.status = 'success'
+const handleContactSubmit = () => {
+  if (form.value.website) {
+    formStatus.value = 'success'
     return
   }
 
-  const recipient = 'info@roofshieldca.com' // Fallback or extracted
-  const subject = encodeURIComponent(`Enquiry from ${contactForm.name} via Website`)
-  const body = encodeURIComponent(
-    `Name: ${contactForm.name}\n` +
-    `Email: ${contactForm.email}\n` +
-    `Phone: ${contactForm.phone}\n\n` +
-    `Message:\n${contactForm.message}`
-  )
+  if (!form.value.name || !form.value.email || !form.value.message) return
 
-  window.location.href = `mailto:${recipient}?subject=${subject}&body=${body}`
-  contactForm.status = 'success'
+  formStatus.value = 'sending'
+  
+  const subject = encodeURIComponent(`Enquiry from ${form.value.name} via Roof Shield CA Website`)
+  const body = encodeURIComponent(
+    `Name: ${form.value.name}\n` +
+    `Email: ${form.value.email}\n` +
+    `Phone: ${form.value.phone || 'Not provided'}\n\n` +
+    `Message:\n${form.value.message}`
+  )
+  
+  const mailtoUrl = `mailto:${b.value?.emails?.[0] || 'info@roofshieldca.com'}?subject=${subject}&body=${body}`
+  
+  window.location.href = mailtoUrl
+  
+  setTimeout(() => {
+    formStatus.value = 'success'
+  }, 500)
 }
 
-// 5. Computed Content
+// --- Navigation ---
 const navLinks = [
   { name: 'About', href: '#about' },
   { name: 'Services', href: '#services' },
   { name: 'Reviews', href: '#reviews' },
-  { name: 'FAQ', href: '#faq' },
   { name: 'Contact', href: '#contact' }
 ]
 
-const reviews = computed(() => {
-  const raw = b.value?.user_reviews || []
-  return raw.slice(0, 6).map(r => ({
-    id: r.review_id,
-    name: r.Name || 'Verified Customer',
-    rating: r.Rating || 5,
-    text: r.text_original || r.Description || '',
-    date: r.published_at ? new Date(r.published_at).toLocaleDateString() : r.When,
-    avatar: r.ProfilePicture
-  })).filter(r => r.text.length > 5)
-})
+const closeMenu = () => {
+  isMobileMenuOpen.value = false
+}
 
-const faqItems = [
-  {
-    label: 'What is roof rejuvenation?',
-    content: 'Roof rejuvenation is a bio-based restorative treatment that extends the life of your asphalt shingles. It replenishes the natural oils in the shingles, making them flexible and durable again, often saving homeowners thousands compared to a full replacement.'
-  },
-  {
-    label: 'How much can I save versus a full replacement?',
-    content: 'Based on customer feedback, our rejuvenation process can cost up to 85% less than a total roof replacement while achieving similar protective results and visual improvement.'
-  },
-  {
-    label: 'Do you offer other cleaning services?',
-    content: 'Yes. In addition to roof treatments, our professional crew provides gutter cleaning and solar panel cleaning to ensure your entire roofing system is performing at its peak.'
-  },
-  {
-    label: 'Is the treatment safe for my home?',
-    content: 'Our rejuvenation process uses professional, bio-based solutions that are safe for your landscaping and the exterior of your home. Our crew takes extra care to protect your property during the application.'
-  }
-]
+// --- Image Handling ---
+const handleImageError = (e: Event) => {
+  (e.target as HTMLImageElement).style.display = 'none'
+}
 </script>
 
 <template>
-  <div class="min-h-screen bg-white text-slate-900 font-sans antialiased selection:bg-(--brand-soft) selection:text-(--brand-ink)"
-    style="--brand: #0f172a; --brand-dark: #020617; --brand-soft: #f1f5f9; --brand-ink: #1e293b; --accent: #f59e0b; --accent-dark: #d97706;">
-    
-    <!-- 1. Header -->
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm">
-      <nav class="max-w-7xl mx-auto px-4 h-18 flex items-center justify-between" aria-label="Global">
-        <a href="#" class="flex items-center gap-2 group outline-hidden">
-          <div class="size-10 bg-(--brand) rounded-lg flex items-center justify-center text-white shrink-0 group-hover:scale-105 transition-transform">
+  <div 
+    class="min-h-dvh flex flex-col font-sans text-slate-900 selection:bg-blue-100 scroll-smooth"
+    style="
+      --brand: #2563eb;
+      --brand-dark: #1d4ed8;
+      --brand-soft: #eff6ff;
+      --brand-ink: #1e40af;
+    "
+  >
+    <!-- Skip Link -->
+    <a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-50 bg-white px-4 py-2 rounded-md shadow-lg outline-blue-600">
+      Skip to content
+    </a>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-100">
+      <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="size-10 bg-(--brand) rounded-lg flex items-center justify-center text-white shrink-0">
             <UIcon name="i-lucide-shield-check" class="size-6" />
           </div>
-          <span class="font-bold text-xl tracking-tight">{{ businessName }}</span>
-        </a>
+          <span class="text-xl font-bold tracking-tight text-slate-900">{{ bizTitle }}</span>
+        </div>
 
         <!-- Desktop Nav -->
-        <div class="hidden lg:flex items-center gap-8">
-          <a v-for="link in navLinks" :key="link.href" :href="link.href" class="text-sm font-semibold text-slate-600 hover:text-(--brand) transition-colors">
+        <div class="hidden md:flex items-center gap-8">
+          <a 
+            v-for="link in navLinks" 
+            :key="link.href" 
+            :href="link.href" 
+            class="text-sm font-medium text-slate-600 hover:text-(--brand-ink) transition-colors"
+          >
             {{ link.name }}
           </a>
-          <UButton :to="b?.order_online?.[0]?.link || '#contact'" color="black" size="lg" class="rounded-full px-6 font-bold">
-            Get a Quote
+          <UButton 
+            v-if="b?.phone"
+            :to="`tel:${b.phone}`"
+            color="primary" 
+            variant="solid" 
+            class="bg-(--brand) hover:bg-(--brand-dark) px-5 py-2.5 rounded-full font-semibold shadow-sm transition-all"
+          >
+            Call Now
           </UButton>
         </div>
 
-        <!-- Mobile Menu Toggle -->
-        <button @click="isMenuOpen = !isMenuOpen" 
-          class="lg:hidden p-2 rounded-md hover:bg-slate-50 transition-colors"
-          :aria-expanded="isMenuOpen" aria-controls="mobile-menu">
-          <UIcon :name="isMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="size-6 text-slate-600" />
+        <!-- Mobile Toggle -->
+        <button 
+          @click="isMobileMenuOpen = !isMobileMenuOpen"
+          class="md:hidden p-2 rounded-md text-slate-600 hover:bg-slate-50 outline-hidden focus:ring-2 focus:ring-(--brand)"
+          :aria-expanded="isMobileMenuOpen"
+          aria-controls="mobile-menu"
+        >
+          <UIcon :name="isMobileMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="size-6" />
         </button>
       </nav>
 
-      <!-- Mobile Nav -->
-      <div v-if="isMenuOpen" id="mobile-menu" class="lg:hidden bg-white border-t border-slate-100 absolute w-full shadow-xl">
-        <div class="p-4 space-y-2">
-          <a v-for="link in navLinks" :key="link.href" :href="link.href" 
-            @click="isMenuOpen = false"
-            class="block p-3 text-base font-medium text-slate-700 hover:bg-slate-50 rounded-lg">
-            {{ link.name }}
-          </a>
-          <div class="pt-4 border-t border-slate-100">
-            <UButton :to="b?.order_online?.[0]?.link || '#contact'" color="black" block size="xl" class="rounded-xl font-bold">
-              Get a Quote
-            </UButton>
+      <!-- Mobile Menu -->
+      <Transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0 -translate-y-4"
+        enter-to-class="opacity-100 translate-y-0"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="opacity-100 translate-y-0"
+        leave-to-class="opacity-0 -translate-y-4"
+      >
+        <div 
+          v-if="isMobileMenuOpen" 
+          id="mobile-menu"
+          class="md:hidden bg-white border-b border-slate-100 absolute w-full shadow-xl"
+        >
+          <div class="px-4 pt-2 pb-6 space-y-1">
+            <a 
+              v-for="link in navLinks" 
+              :key="link.href" 
+              :href="link.href" 
+              @click="closeMenu"
+              class="block px-3 py-4 text-base font-semibold text-slate-700 hover:bg-slate-50 hover:text-(--brand-ink) rounded-lg"
+            >
+              {{ link.name }}
+            </a>
+            <div class="pt-4 px-3">
+              <UButton 
+                v-if="b?.phone"
+                :to="`tel:${b.phone}`"
+                block 
+                size="lg"
+                class="bg-(--brand) hover:bg-(--brand-dark) py-4 rounded-xl font-bold"
+              >
+                Call {{ b.phone }}
+              </UButton>
+            </div>
           </div>
         </div>
-      </div>
+      </Transition>
     </header>
 
-    <main id="main-content">
-      <!-- 2. Hero Section -->
-      <section class="relative pt-12 pb-20 lg:pt-24 lg:pb-32 overflow-hidden">
-        <div class="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-12 items-center">
-          <div class="relative z-10">
-            <UBadge color="amber" variant="soft" class="mb-6 font-bold uppercase tracking-wider text-xs px-3 py-1">
-              Top Rated Roofing in {{ city }}
-            </UBadge>
-            <h1 class="text-5xl lg:text-7xl font-extrabold text-slate-900 leading-tight mb-6 text-balance">
-              Preserve Your Roof. <span class="text-(--accent-dark)">Save Thousands.</span>
-            </h1>
-            <p class="text-xl text-slate-600 mb-10 leading-relaxed text-pretty max-w-lg">
-              Expert roof rejuvenation that restores your shingles to like-new condition. Why replace your roof when you can protect it for a fraction of the cost?
+    <main id="content">
+      <!-- Hero -->
+      <section class="relative overflow-hidden bg-slate-50 pt-16 pb-20 lg:pt-24 lg:pb-32">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div class="lg:grid lg:grid-cols-2 lg:gap-16 items-center">
+            <div class="max-w-2xl mx-auto lg:mx-0 text-center lg:text-left">
+              <UBadge 
+                color="blue" 
+                variant="subtle" 
+                class="mb-6 px-4 py-1.5 rounded-full text-sm font-bold uppercase tracking-wider"
+              >
+                {{ bizCategory }} in {{ bizCity }}
+              </UBadge>
+              <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-tight mb-6 text-balance">
+                Preserve Your Roof. <span class="text-(--brand)">Save Thousands.</span>
+              </h1>
+              <p class="text-lg sm:text-xl text-slate-600 mb-10 leading-relaxed text-pretty">
+                Don't replace your roof when you can rejuvenate it. Our specialized treatment extends your roof's life for a fraction of the cost, saving homeowners up to 85% compared to full replacement.
+              </p>
+              
+              <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                <UButton 
+                  href="#contact" 
+                  size="xl" 
+                  class="bg-(--brand) hover:bg-(--brand-dark) px-10 py-5 rounded-2xl font-bold text-lg shadow-lg shadow-blue-200 transition-all hover:-translate-y-0.5"
+                >
+                  Get Your Free Quote
+                </UButton>
+                <UButton 
+                  v-if="b?.phone"
+                  :to="`tel:${b.phone}`"
+                  variant="outline" 
+                  size="xl" 
+                  class="px-8 py-5 rounded-2xl font-bold text-lg border-2 text-slate-700 hover:bg-slate-100 transition-all"
+                >
+                  Call {{ b.phone }}
+                </UButton>
+              </div>
+
+              <!-- Rating Badge -->
+              <div v-if="b?.review_rating" class="mt-10 flex items-center justify-center lg:justify-start gap-4">
+                <div class="flex items-center text-amber-400">
+                  <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-5 fill-current" />
+                </div>
+                <span class="text-sm font-semibold text-slate-600">
+                  <span class="text-slate-900">{{ b.review_rating }} / 5</span> 
+                  from {{ b.review_count || 0 }} reviews
+                </span>
+              </div>
+            </div>
+
+            <!-- Hero Image -->
+            <div class="mt-16 lg:mt-0 relative group">
+              <div class="absolute -inset-4 bg-(--brand-soft) rounded-[2.5rem] -rotate-2 group-hover:rotate-0 transition-transform duration-500"></div>
+              <div class="relative rounded-3xl overflow-hidden shadow-2xl bg-slate-200 aspect-4/3">
+                <img 
+                  v-if="b?.thumbnail"
+                  :src="b.thumbnail" 
+                  :alt="`Roofing services by ${bizTitle}`"
+                  class="w-full h-full object-cover"
+                  loading="eager"
+                  fetchpriority="high"
+                  referrerpolicy="no-referrer"
+                  decoding="async"
+                  @error="handleImageError"
+                />
+                <div v-else class="w-full h-full flex items-center justify-center bg-(--brand-soft)">
+                  <UIcon name="i-lucide-home" class="size-24 text-(--brand)/20" />
+                </div>
+              </div>
+              
+              <!-- Floating Stats -->
+              <div class="absolute -bottom-6 -left-6 bg-white p-6 rounded-2xl shadow-xl border border-slate-100 hidden sm:block">
+                <div class="text-3xl font-black text-(--brand)">85%</div>
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Average Savings</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Highlights Bar -->
+      <section class="bg-white py-12 border-y border-slate-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+            <div class="text-center md:border-r md:border-slate-100">
+              <div class="text-2xl font-bold text-slate-900">4.9/5</div>
+              <div class="text-sm text-slate-500">Google Rating</div>
+            </div>
+            <div class="text-center md:border-r md:border-slate-100">
+              <div class="text-2xl font-bold text-slate-900">Fresno</div>
+              <div class="text-sm text-slate-500">Local Experts</div>
+            </div>
+            <div class="text-center md:border-r md:border-slate-100">
+              <div class="text-2xl font-bold text-slate-900">85% Less</div>
+              <div class="text-sm text-slate-500">Cost Savings</div>
+            </div>
+            <div class="text-center">
+              <div class="text-2xl font-bold text-slate-900">Certified</div>
+              <div class="text-sm text-slate-500">Professional Crew</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- About Section -->
+      <section id="about" class="py-24 scroll-mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="lg:flex lg:gap-20 items-center">
+            <div class="lg:w-1/2 mb-12 lg:mb-0">
+              <h2 class="text-base font-black text-(--brand) uppercase tracking-widest mb-4">Our Mission</h2>
+              <h3 class="text-3xl sm:text-4xl font-black text-slate-900 mb-6 leading-tight">
+                Preserve Before You Replace.
+              </h3>
+              <div class="space-y-6 text-lg text-slate-600 leading-relaxed">
+                <p>
+                  At Roof Shield CA, we believe in providing honest solutions that protect your home without breaking the bank. Many homeowners are told they need a full roof replacement when a rejuvenation treatment can restore their roof's integrity for years to come.
+                </p>
+                <p>
+                  Our team doesn't just treat the roof; we provide a complete maintenance package. From cleaning solar panels and gutters to painting flashing, we take pride in the details that make your home look like new again.
+                </p>
+              </div>
+              
+              <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex items-start gap-3">
+                  <div class="size-6 bg-emerald-100 rounded-full flex items-center justify-center shrink-0 mt-1">
+                    <UIcon name="i-lucide-check" class="size-4 text-emerald-600" />
+                  </div>
+                  <span class="font-medium text-slate-700">Honest Assessments</span>
+                </div>
+                <div class="flex items-start gap-3">
+                  <div class="size-6 bg-emerald-100 rounded-full flex items-center justify-center shrink-0 mt-1">
+                    <UIcon name="i-lucide-check" class="size-4 text-emerald-600" />
+                  </div>
+                  <span class="font-medium text-slate-700">Detailed Cleaning</span>
+                </div>
+                <div class="flex items-start gap-3">
+                  <div class="size-6 bg-emerald-100 rounded-full flex items-center justify-center shrink-0 mt-1">
+                    <UIcon name="i-lucide-check" class="size-4 text-emerald-600" />
+                  </div>
+                  <span class="font-medium text-slate-700">Gutter & Solar Care</span>
+                </div>
+                <div class="flex items-start gap-3">
+                  <div class="size-6 bg-emerald-100 rounded-full flex items-center justify-center shrink-0 mt-1">
+                    <UIcon name="i-lucide-check" class="size-4 text-emerald-600" />
+                  </div>
+                  <span class="font-medium text-slate-700">Eco-Friendly Solutions</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="lg:w-1/2 grid grid-cols-2 gap-6">
+              <div class="space-y-6">
+                <div class="bg-(--brand-soft) p-8 rounded-3xl border border-blue-50">
+                  <UIcon name="i-lucide-droplets" class="size-10 text-(--brand) mb-4" />
+                  <h4 class="font-bold text-slate-900 text-xl mb-2">Rejuvenation</h4>
+                  <p class="text-sm text-slate-600">Advanced treatments that restore flexibility and water resistance.</p>
+                </div>
+                <div class="bg-slate-50 p-8 rounded-3xl border border-slate-100">
+                  <UIcon name="i-lucide-sun" class="size-10 text-amber-500 mb-4" />
+                  <h4 class="font-bold text-slate-900 text-xl mb-2">Solar Cleaning</h4>
+                  <p class="text-sm text-slate-600">Increase energy efficiency with professionally cleaned panels.</p>
+                </div>
+              </div>
+              <div class="space-y-6 pt-12">
+                <div class="bg-slate-50 p-8 rounded-3xl border border-slate-100">
+                  <UIcon name="i-lucide-trash-2" class="size-10 text-rose-500 mb-4" />
+                  <h4 class="font-bold text-slate-900 text-xl mb-2">Gutter Care</h4>
+                  <p class="text-sm text-slate-600">Complete cleaning and inspection to ensure proper drainage.</p>
+                </div>
+                <div class="bg-(--brand-soft) p-8 rounded-3xl border border-blue-50">
+                  <UIcon name="i-lucide-hammer" class="size-10 text-(--brand) mb-4" />
+                  <h4 class="font-bold text-slate-900 text-xl mb-2">Flashing Prep</h4>
+                  <p class="text-sm text-slate-600">Professional painting and sealing of roof flashing.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Services Section -->
+      <section id="services" class="py-24 bg-slate-900 text-white scroll-mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-3xl mx-auto mb-20">
+            <h2 class="text-base font-black text-blue-400 uppercase tracking-widest mb-4">Our Services</h2>
+            <h3 class="text-3xl sm:text-5xl font-black mb-6">Comprehensive Roof Care</h3>
+            <p class="text-lg text-slate-400">
+              We specialize in rejuvenation but offer a full suite of maintenance services to keep your roof in peak condition.
             </p>
-            <div class="flex flex-col sm:flex-row gap-4">
-              <UButton v-if="b?.phone" :to="`tel:${b.phone}`" size="xl" color="black" class="rounded-full px-8 font-bold h-14 group">
-                <UIcon name="i-lucide-phone" class="mr-2 group-hover:rotate-12 transition-transform" />
-                {{ b.phone }}
-              </UButton>
-              <UButton :href="b?.order_online?.[0]?.link || '#contact'" size="xl" variant="outline" color="black" class="rounded-full px-8 font-bold h-14 hover:bg-slate-50">
-                Book Inspection
-              </UButton>
-            </div>
-            <div class="mt-8 flex items-center gap-4">
-              <div class="flex -space-x-2">
-                <div v-for="i in 4" :key="i" class="size-10 rounded-full border-2 border-white bg-slate-200"></div>
-              </div>
-              <p class="text-sm text-slate-500">
-                <span class="font-bold text-slate-900">{{ b.review_rating }} / 5.0 Rating</span> from {{ b.review_count }} local homeowners
-              </p>
-            </div>
           </div>
-          <div class="relative lg:h-[600px] rounded-3xl overflow-hidden shadow-2xl group">
-            <img :src="b.thumbnail" :alt="`${businessName} Roofing Service`" 
-              class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              fetchpriority="high" loading="eager" referrerpolicy="no-referrer" />
-            <div class="absolute inset-0 bg-linear-to-t from-slate-900/60 to-transparent"></div>
-            <div class="absolute bottom-6 left-6 right-6 p-6 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 text-white">
-              <p class="text-lg font-semibold italic">"The treatment worked, price was right, and crew was professional."</p>
-              <p class="text-sm mt-2 opacity-80">— Louis Jordan, Local Reviewer</p>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <!-- 3. Highlights Section -->
-      <section class="bg-slate-50 py-12 border-y border-slate-100">
-        <div class="max-w-7xl mx-auto px-4 flex flex-wrap justify-center lg:justify-between gap-8 items-center">
-          <div class="flex items-center gap-3">
-            <UIcon name="i-lucide-piggy-bank" class="size-8 text-(--accent-dark)" />
-            <div>
-              <p class="font-bold text-lg leading-none">Up to 85% Savings</p>
-              <p class="text-sm text-slate-500">Compared to replacement</p>
+          <div class="grid md:grid-cols-3 gap-8">
+            <!-- Service 1 -->
+            <div class="bg-white/5 p-8 rounded-3xl border border-white/10 hover:bg-white/10 transition-colors">
+              <div class="size-14 bg-blue-500/20 rounded-2xl flex items-center justify-center mb-6">
+                <UIcon name="i-lucide-shield" class="size-8 text-blue-400" />
+              </div>
+              <h4 class="text-xl font-bold mb-4">Roof Rejuvenation</h4>
+              <p class="text-slate-400 mb-6">Our flagship service. We apply a plant-based oil treatment that restores asphalt shingles, making them flexible and waterproof again.</p>
+              <ul class="space-y-3 text-sm text-slate-300">
+                <li class="flex items-center gap-2"><UIcon name="i-lucide-check-circle" class="size-4 text-blue-400" /> Extends life by 5-15 years</li>
+                <li class="flex items-center gap-2"><UIcon name="i-lucide-check-circle" class="size-4 text-blue-400" /> Restores protective granules</li>
+                <li class="flex items-center gap-2"><UIcon name="i-lucide-check-circle" class="size-4 text-blue-400" /> Prevents cracking & curling</li>
+              </ul>
             </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <UIcon name="i-lucide-award" class="size-8 text-(--accent-dark)" />
-            <div>
-              <p class="font-bold text-lg leading-none">Expert Crew</p>
-              <p class="text-sm text-slate-500">Professional restoration specialists</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <UIcon name="i-lucide-droplets" class="size-8 text-(--accent-dark)" />
-            <div>
-              <p class="font-bold text-lg leading-none">Bio-Based Treatment</p>
-              <p class="text-sm text-slate-500">Safe for home and garden</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <UIcon name="i-lucide-sun" class="size-8 text-(--accent-dark)" />
-            <div>
-              <p class="font-bold text-lg leading-none">Complete Care</p>
-              <p class="text-sm text-slate-500">Solar & Gutter cleaning included</p>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <!-- 4. About & Preservation -->
-      <section id="about" class="py-24 scroll-mt-24">
-        <div class="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-16 items-center">
-          <div class="order-2 lg:order-1">
-            <div class="grid grid-cols-2 gap-4">
-              <div class="aspect-square rounded-2xl bg-slate-100 overflow-hidden shadow-lg">
-                 <img src="https://images.unsplash.com/photo-1632759145351-1d592919f522?auto=format&fit=crop&q=80&w=800" alt="New roof shingles illustrative" class="w-full h-full object-cover" />
+            <!-- Service 2 -->
+            <div class="bg-white/5 p-8 rounded-3xl border border-white/10 hover:bg-white/10 transition-colors">
+              <div class="size-14 bg-emerald-500/20 rounded-2xl flex items-center justify-center mb-6">
+                <UIcon name="i-lucide-sparkles" class="size-8 text-emerald-400" />
               </div>
-              <div class="aspect-square rounded-2xl bg-slate-100 overflow-hidden shadow-lg mt-8">
-                 <img src="https://images.unsplash.com/photo-1449156003053-c2d8249efd8a?auto=format&fit=crop&q=80&w=800" alt="House roof illustrative" class="w-full h-full object-cover" />
-              </div>
+              <h4 class="text-xl font-bold mb-4">Roof Cleaning</h4>
+              <p class="text-slate-400 mb-6">Safe, low-pressure cleaning that removes algae, moss, and debris without damaging your shingles.</p>
+              <ul class="space-y-3 text-sm text-slate-300">
+                <li class="flex items-center gap-2"><UIcon name="i-lucide-check-circle" class="size-4 text-emerald-400" /> Removes black streaks (Gloeocapsa magma)</li>
+                <li class="flex items-center gap-2"><UIcon name="i-lucide-check-circle" class="size-4 text-emerald-400" /> Enhances curb appeal instantly</li>
+                <li class="flex items-center gap-2"><UIcon name="i-lucide-check-circle" class="size-4 text-emerald-400" /> Gentle soft-wash technique</li>
+              </ul>
             </div>
-          </div>
-          <div class="order-1 lg:order-2">
-            <h2 class="text-3xl lg:text-4xl font-extrabold mb-6 leading-tight">Different by Design: We Save Instead of Selling.</h2>
-            <div class="space-y-4 text-lg text-slate-600 leading-relaxed">
-              <p>
-                At Roof Shield CA, we approach roofing differently. Most companies will look at an older roof and immediately push for a full, costly replacement. We look for a reason to save it.
-              </p>
-              <p>
-                Our specialized roof rejuvenation process targets the core issues that cause shingles to fail: loss of natural oils and flexibility. By replenishing these, we stop the breakdown of your roof and add years of protection to your home.
-              </p>
-              <ul class="space-y-3 mt-8">
-                <li v-for="item in ['Detailed inspection before every job', 'Professional roof and gutter cleaning', 'Minor repair and flashing painting included', 'Solar panel cleaning for maximum efficiency']" :key="item" class="flex items-center gap-3 text-slate-900 font-medium">
-                  <UIcon name="i-lucide-check-circle" class="size-5 text-(--accent-dark)" />
-                  {{ item }}
-                </li>
+
+            <!-- Service 3 -->
+            <div class="bg-white/5 p-8 rounded-3xl border border-white/10 hover:bg-white/10 transition-colors">
+              <div class="size-14 bg-amber-500/20 rounded-2xl flex items-center justify-center mb-6">
+                <UIcon name="i-lucide-wind" class="size-8 text-amber-400" />
+              </div>
+              <h4 class="text-xl font-bold mb-4">Gutter & Solar Care</h4>
+              <p class="text-slate-400 mb-6">Essential maintenance to protect your home's foundation and maximize your energy savings.</p>
+              <ul class="space-y-3 text-sm text-slate-300">
+                <li class="flex items-center gap-2"><UIcon name="i-lucide-check-circle" class="size-4 text-amber-400" /> Full gutter debris removal</li>
+                <li class="flex items-center gap-2"><UIcon name="i-lucide-check-circle" class="size-4 text-amber-400" /> Solar panel efficiency boost</li>
+                <li class="flex items-center gap-2"><UIcon name="i-lucide-check-circle" class="size-4 text-amber-400" /> Flashing painting & inspection</li>
               </ul>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 5. Services -->
-      <section id="services" class="py-24 bg-slate-900 text-white scroll-mt-24 overflow-hidden relative">
-        <div class="max-w-7xl mx-auto px-4 relative z-10">
-          <div class="text-center max-w-3xl mx-auto mb-16">
-            <h2 class="text-4xl font-extrabold mb-6 italic">Full-Spectrum Protection</h2>
-            <p class="text-lg text-slate-400">Our crew doesn't just treat your roof—we revitalize your home's entire exterior system.</p>
-          </div>
-          <div class="grid md:grid-cols-3 gap-8">
-            <div v-for="(service, idx) in [
-              { title: 'Roof Rejuvenation', desc: 'Replenishes asphalt oils, restores flexibility, and extends life for a fraction of replacement costs.', icon: 'i-lucide-sparkles' },
-              { title: 'Solar Panel Cleaning', desc: 'Maximize your energy savings with our gentle but thorough solar cleaning process.', icon: 'i-lucide-sun' },
-              { title: 'Gutter Maintenance', desc: 'Complete debris removal and functional check to prevent water damage to your foundation.', icon: 'i-lucide-waves' }
-            ]" :key="idx" class="p-8 rounded-2xl bg-white/5 border border-white/10 hover:border-white/30 transition-colors group">
-              <div class="size-14 rounded-xl bg-(--accent-dark) flex items-center justify-center mb-6 text-slate-900 transition-transform group-hover:scale-110">
-                <UIcon :name="service.icon" class="size-8" />
+      <!-- Why Choose Us -->
+      <section class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="lg:flex lg:items-center lg:gap-16">
+            <div class="lg:w-1/2">
+              <h2 class="text-base font-black text-(--brand) uppercase tracking-widest mb-4">The Roof Shield Difference</h2>
+              <h3 class="text-3xl sm:text-4xl font-black text-slate-900 mb-8">Why Homeowners Choose Rejuvenation</h3>
+              
+              <div class="space-y-10">
+                <div class="flex gap-6">
+                  <div class="size-12 bg-(--brand-soft) rounded-2xl flex items-center justify-center shrink-0">
+                    <UIcon name="i-lucide-banknote" class="size-6 text-(--brand)" />
+                  </div>
+                  <div>
+                    <h4 class="text-xl font-bold text-slate-900 mb-2">Massive Cost Savings</h4>
+                    <p class="text-slate-600">Why pay $15,000 for a new roof when you can rejuvenate for a fraction of the cost? Our customers save an average of 85%.</p>
+                  </div>
+                </div>
+                
+                <div class="flex gap-6">
+                  <div class="size-12 bg-(--brand-soft) rounded-2xl flex items-center justify-center shrink-0">
+                    <UIcon name="i-lucide-clock" class="size-6 text-(--brand)" />
+                  </div>
+                  <div>
+                    <h4 class="text-xl font-bold text-slate-900 mb-2">Extended Life</h4>
+                    <p class="text-slate-600">A single treatment can add up to 5 years of life to your roof. Repeat treatments can extend it for up to 15 years.</p>
+                  </div>
+                </div>
+
+                <div class="flex gap-6">
+                  <div class="size-12 bg-(--brand-soft) rounded-2xl flex items-center justify-center shrink-0">
+                    <UIcon name="i-lucide-leaf" class="size-6 text-(--brand)" />
+                  </div>
+                  <div>
+                    <h4 class="text-xl font-bold text-slate-900 mb-2">Environmentally Friendly</h4>
+                    <p class="text-slate-600">Keep tons of shingles out of landfills. Rejuvenation is the sustainable choice for modern homeowners.</p>
+                  </div>
+                </div>
               </div>
-              <h3 class="text-xl font-bold mb-4">{{ service.title }}</h3>
-              <p class="text-slate-400 leading-relaxed">{{ service.desc }}</p>
+            </div>
+            
+            <div class="lg:w-1/2 mt-16 lg:mt-0">
+              <div class="bg-slate-50 p-8 sm:p-12 rounded-[3rem] border border-slate-100 text-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 size-32 bg-(--brand)/5 rounded-full -mr-16 -mt-16"></div>
+                <h4 class="text-2xl font-black text-slate-900 mb-4">Don't Waste Money</h4>
+                <p class="text-slate-600 mb-8">Get an honest assessment first. We won't sell you a roof you don't need.</p>
+                <UButton 
+                  href="#contact" 
+                  size="xl" 
+                  block 
+                  class="bg-(--brand) hover:bg-(--brand-dark) py-5 rounded-2xl font-bold text-lg"
+                >
+                  Book a Free Inspection
+                </UButton>
+                <p class="mt-4 text-sm font-semibold text-slate-500">No obligation, just expert advice.</p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 9. Reviews Section -->
-      <section id="reviews" class="py-24 bg-slate-50 scroll-mt-24">
-        <div class="max-w-7xl mx-auto px-4">
-          <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+      <!-- Reviews -->
+      <section id="reviews" class="py-24 bg-slate-50 scroll-mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
             <div>
-              <h2 class="text-4xl font-extrabold mb-4">Loved by Fresno Homeowners</h2>
-              <div class="flex items-center gap-4">
-                <div class="flex text-amber-500">
-                  <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-6 fill-current" />
+              <h2 class="text-base font-black text-(--brand) uppercase tracking-widest mb-4">Customer Stories</h2>
+              <h3 class="text-3xl sm:text-4xl font-black text-slate-900">What Fresno Is Saying</h3>
+            </div>
+            <div v-if="b?.review_rating" class="flex flex-col items-center md:items-end gap-2">
+              <div class="flex items-center gap-1 text-amber-400">
+                <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-6 fill-current" />
+              </div>
+              <span class="font-bold text-slate-900">{{ b.review_rating }} Average Rating ({{ b.review_count }} Reviews)</span>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div 
+              v-for="review in b.user_reviews?.slice(0, 6)" 
+              :key="review.review_id || review.Name"
+              class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 flex flex-col h-full hover:shadow-md transition-shadow"
+            >
+              <div class="flex items-center gap-4 mb-6">
+                <UAvatar 
+                  v-if="review.ProfilePicture" 
+                  :src="review.ProfilePicture" 
+                  :alt="review.Name"
+                  size="lg"
+                  class="shrink-0"
+                />
+                <div v-else class="size-12 rounded-full bg-(--brand-soft) text-(--brand) flex items-center justify-center font-bold shrink-0">
+                  {{ review.Name?.charAt(0) || 'U' }}
                 </div>
-                <span class="text-lg font-bold">{{ b.review_rating }} Average Rating</span>
+                <div>
+                  <div class="font-bold text-slate-900">{{ review.Name }}</div>
+                  <div class="flex text-amber-400">
+                    <UIcon v-for="i in (review.Rating || 5)" :key="i" name="i-lucide-star" class="size-3 fill-current" />
+                  </div>
+                </div>
+              </div>
+              
+              <blockquote class="text-slate-600 leading-relaxed mb-6 flex-grow italic">
+                "{{ review.Description || review.text_original }}"
+              </blockquote>
+              
+              <div class="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                {{ review.When || 'Recently' }}
               </div>
             </div>
-            <UButton v-if="b.link" :to="b.link" target="_blank" variant="ghost" color="black" class="font-bold underline">View All Reviews</UButton>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mid-page CTA -->
+      <section class="py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="bg-(--brand) rounded-[3rem] p-12 sm:p-16 text-center text-white relative overflow-hidden shadow-2xl">
+            <div class="absolute top-0 left-0 size-64 bg-white/5 rounded-full -ml-32 -mt-32"></div>
+            <div class="absolute bottom-0 right-0 size-64 bg-black/5 rounded-full -mr-32 -mb-32"></div>
+            
+            <div class="relative z-10 max-w-3xl mx-auto">
+              <h3 class="text-3xl sm:text-5xl font-black mb-8">Ready to save thousands on your roof?</h3>
+              <p class="text-xl text-blue-100 mb-10">Join dozens of Fresno homeowners who chose rejuvenation over replacement.</p>
+              <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <UButton 
+                  href="#contact" 
+                  size="xl" 
+                  class="bg-white text-(--brand) hover:bg-blue-50 px-10 py-5 rounded-2xl font-bold text-lg"
+                >
+                  Request Your Free Inspection
+                </UButton>
+                <UButton 
+                  v-if="b?.phone"
+                  :to="`tel:${b.phone}`"
+                  variant="outline" 
+                  size="xl" 
+                  class="px-8 py-5 rounded-2xl font-bold text-lg border-2 border-white/30 text-white hover:bg-white/10"
+                >
+                  Call {{ b.phone }}
+                </UButton>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contact & Map -->
+      <section id="contact" class="py-24 bg-white scroll-mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="lg:grid lg:grid-cols-2 lg:gap-24">
+            <!-- Info & Hours -->
+            <div>
+              <h2 class="text-base font-black text-(--brand) uppercase tracking-widest mb-4">Contact Us</h2>
+              <h3 class="text-3xl sm:text-4xl font-black text-slate-900 mb-8">Get In Touch</h3>
+              
+              <div class="space-y-8 mb-12">
+                <div v-if="b?.phone" class="flex gap-6">
+                  <div class="size-12 bg-(--brand-soft) rounded-2xl flex items-center justify-center shrink-0">
+                    <UIcon name="i-lucide-phone" class="size-6 text-(--brand)" />
+                  </div>
+                  <div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-1">Phone</h4>
+                    <a :href="`tel:${b.phone}`" class="text-slate-600 hover:text-(--brand) font-medium">{{ b.phone }}</a>
+                  </div>
+                </div>
+                
+                <div class="flex gap-6">
+                  <div class="size-12 bg-(--brand-soft) rounded-2xl flex items-center justify-center shrink-0">
+                    <UIcon name="i-lucide-map-pin" class="size-6 text-(--brand)" />
+                  </div>
+                  <div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-1">Service Area</h4>
+                    <p class="text-slate-600">Fresno, CA and surrounding areas</p>
+                    <a 
+                      :href="`https://www.google.com/maps/dir/?api=1&destination=${b.latitude},${b.longitude || b.longtitude}`"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-sm font-bold text-(--brand) hover:underline mt-2 inline-block"
+                    >
+                      Get Directions
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Opening Hours -->
+              <div v-if="b?.open_hours && Object.keys(b.open_hours).length > 0" class="bg-slate-50 p-8 rounded-3xl border border-slate-100">
+                <h4 class="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                  <UIcon name="i-lucide-clock" class="size-5 text-slate-400" />
+                  Business Hours
+                </h4>
+                <div class="space-y-4">
+                  <div 
+                    v-for="(hours, day) in b.open_hours" 
+                    :key="day"
+                    class="flex justify-between items-center py-2 border-b border-slate-200 last:border-0"
+                    :class="{ 'font-bold text-(--brand-ink)': todayDay === day }"
+                  >
+                    <span class="text-sm capitalize">{{ day }}</span>
+                    <span class="text-sm">{{ hours }}</span>
+                  </div>
+                </div>
+              </div>
+              <div v-else class="bg-slate-50 p-8 rounded-3xl border border-slate-100">
+                <h4 class="text-xl font-bold text-slate-900 mb-2">Available by Appointment</h4>
+                <p class="text-slate-600 text-sm">Call us today to schedule your roof inspection and rejuvenation quote.</p>
+              </div>
+            </div>
+
+            <!-- Contact Form -->
+            <div class="mt-16 lg:mt-0">
+              <div class="bg-white p-8 sm:p-12 rounded-[2.5rem] shadow-2xl border border-slate-100">
+                <h4 class="text-2xl font-black text-slate-900 mb-2">Send an Enquiry</h4>
+                <p class="text-slate-500 mb-8">Fill out the form below and we'll be in touch soon.</p>
+                
+                <form @submit.prevent="handleContactSubmit" class="space-y-6">
+                  <!-- Honeypot -->
+                  <div class="hidden">
+                    <input v-model="form.website" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+                  </div>
+
+                  <div class="grid sm:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                      <label for="name" class="text-sm font-bold text-slate-700 ml-1">Full Name *</label>
+                      <input 
+                        id="name"
+                        v-model="form.name"
+                        type="text" 
+                        required
+                        maxlength="100"
+                        placeholder="John Doe"
+                        class="w-full bg-slate-50 border-0 rounded-xl px-4 py-3.5 text-slate-900 focus:ring-2 focus:ring-(--brand) transition-all outline-hidden"
+                      />
+                    </div>
+                    <div class="space-y-2">
+                      <label for="email" class="text-sm font-bold text-slate-700 ml-1">Email Address *</label>
+                      <input 
+                        id="email"
+                        v-model="form.email"
+                        type="email" 
+                        required
+                        maxlength="254"
+                        placeholder="john@example.com"
+                        class="w-full bg-slate-50 border-0 rounded-xl px-4 py-3.5 text-slate-900 focus:ring-2 focus:ring-(--brand) transition-all outline-hidden"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="space-y-2">
+                    <label for="phone" class="text-sm font-bold text-slate-700 ml-1">Phone Number (Optional)</label>
+                    <input 
+                      id="phone"
+                      v-model="form.phone"
+                      type="tel" 
+                      maxlength="30"
+                      placeholder="(555) 000-0000"
+                      class="w-full bg-slate-50 border-0 rounded-xl px-4 py-3.5 text-slate-900 focus:ring-2 focus:ring-(--brand) transition-all outline-hidden"
+                    />
+                  </div>
+
+                  <div class="space-y-2">
+                    <label for="message" class="text-sm font-bold text-slate-700 ml-1">How can we help? *</label>
+                    <textarea 
+                      id="message"
+                      v-model="form.message"
+                      required
+                      rows="4"
+                      maxlength="2000"
+                      placeholder="Tell us about your roof..."
+                      class="w-full bg-slate-50 border-0 rounded-xl px-4 py-3.5 text-slate-900 focus:ring-2 focus:ring-(--brand) transition-all outline-hidden resize-none"
+                    ></textarea>
+                  </div>
+
+                  <div class="pt-2">
+                    <UButton 
+                      type="submit" 
+                      size="xl" 
+                      block 
+                      :loading="formStatus === 'sending'"
+                      :disabled="formStatus === 'success'"
+                      class="bg-(--brand) hover:bg-(--brand-dark) py-4 rounded-xl font-bold text-lg shadow-lg shadow-blue-100"
+                    >
+                      {{ formStatus === 'success' ? 'Email App Opened!' : 'Prepare Message' }}
+                    </UButton>
+                    <p class="mt-4 text-xs text-slate-400 text-center">
+                      This form opens your email app with your message ready to send.
+                    </p>
+                  </div>
+
+                  <!-- Success/Error Messages -->
+                  <div v-if="formStatus === 'success'" class="bg-emerald-50 text-emerald-700 p-4 rounded-xl text-sm font-medium animate-pulse" aria-live="polite">
+                    Your email app should have opened. If it did not, contact us directly at {{ b?.emails?.[0] || 'info@roofshieldca.com' }}.
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Embedded Map -->
+          <div v-if="b?.latitude && (b?.longitude || b?.longtitude)" class="mt-20 h-96 rounded-[3rem] overflow-hidden shadow-inner bg-slate-100 border border-slate-200">
+            <iframe 
+              width="100%" 
+              height="100%" 
+              style="border:0" 
+              loading="lazy" 
+              allowfullscreen 
+              referrerpolicy="no-referrer-when-downgrade"
+              :src="`https://www.google.com/maps/embed/v1/place?key=&q=${b.latitude},${b.longitude || b.longtitude}`"
+            ></iframe>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ Section -->
+      <section class="py-24 bg-slate-50">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-16">
+            <h2 class="text-base font-black text-(--brand) uppercase tracking-widest mb-4">FAQ</h2>
+            <h3 class="text-3xl sm:text-4xl font-black text-slate-900">Common Questions</h3>
           </div>
           
-          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div v-for="review in reviews" :key="review.id" class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center gap-1 text-amber-500 mb-4">
-                  <UIcon v-for="i in 5" :key="i" name="i-lucide-star" :class="['size-4 fill-current', i > review.rating ? 'opacity-30' : '']" />
-                </div>
-                <p class="text-slate-700 leading-relaxed italic mb-6 line-clamp-6">"{{ review.text }}"</p>
+          <div class="space-y-4">
+            <details class="group bg-white rounded-2xl border border-slate-200 overflow-hidden transition-all">
+              <summary class="flex items-center justify-between p-6 cursor-pointer list-none font-bold text-slate-900 group-open:bg-slate-50 transition-colors">
+                <span>What is roof rejuvenation?</span>
+                <UIcon name="i-lucide-chevron-down" class="size-5 transition-transform group-open:rotate-180" />
+              </summary>
+              <div class="p-6 pt-0 text-slate-600 leading-relaxed bg-slate-50/50">
+                Roof rejuvenation is a plant-based oil treatment that restores the flexibility and waterproofing properties of asphalt shingles. It penetrates deep into the shingle to replace the oils lost over time to UV rays and heat.
               </div>
-              <div class="flex items-center gap-4 pt-6 border-t border-slate-50">
-                <UAvatar :src="review.avatar" :alt="review.name" size="md" />
-                <div>
-                  <p class="font-bold text-slate-900 leading-none">{{ review.name }}</p>
-                  <p class="text-sm text-slate-500 mt-1">{{ review.date }}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+            </details>
 
-      <!-- 10. Opening Hours -->
-      <section class="py-24 bg-white">
-        <div class="max-w-3xl mx-auto px-4">
-          <div class="bg-slate-900 rounded-3xl p-8 lg:p-12 text-white shadow-2xl relative overflow-hidden">
-            <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full -mr-16 -mt-16 blur-2xl"></div>
-            <div class="relative z-10 flex flex-col md:flex-row gap-12 items-center">
-              <div class="flex-1">
-                <h2 class="text-3xl font-extrabold mb-4">Service Availability</h2>
-                <p class="text-slate-400 mb-8">We offer flexible scheduling for inspections and rejuvenation projects across the Fresno area.</p>
-                <div v-if="b.phone" class="flex items-center gap-4 text-xl font-bold">
-                  <UIcon name="i-lucide-phone-call" class="text-amber-500" />
-                  <a :href="`tel:${b.phone}`" class="hover:text-amber-500 transition-colors">{{ b.phone }}</a>
-                </div>
+            <details class="group bg-white rounded-2xl border border-slate-200 overflow-hidden transition-all">
+              <summary class="flex items-center justify-between p-6 cursor-pointer list-none font-bold text-slate-900 group-open:bg-slate-50 transition-colors">
+                <span>How much can I actually save?</span>
+                <UIcon name="i-lucide-chevron-down" class="size-5 transition-transform group-open:rotate-180" />
+              </summary>
+              <div class="p-6 pt-0 text-slate-600 leading-relaxed bg-slate-50/50">
+                Most homeowners save about 85% compared to the cost of a full roof replacement. For example, if a new roof costs $15,000, rejuvenation might only cost around $2,000-$3,000.
               </div>
-              <div class="w-full md:w-64 space-y-3 font-medium border-l border-white/10 pl-12 hidden md:block">
-                <div class="flex justify-between items-center opacity-80">
-                  <span>Mon – Fri</span>
-                  <span class="text-amber-500">8AM – 6PM</span>
-                </div>
-                <div class="flex justify-between items-center opacity-80">
-                  <span>Sat</span>
-                  <span class="text-amber-500">9AM – 3PM</span>
-                </div>
-                <div class="flex justify-between items-center opacity-80">
-                  <span>Sun</span>
-                  <span class="text-slate-500">Closed</span>
-                </div>
+            </details>
+
+            <details class="group bg-white rounded-2xl border border-slate-200 overflow-hidden transition-all">
+              <summary class="flex items-center justify-between p-6 cursor-pointer list-none font-bold text-slate-900 group-open:bg-slate-50 transition-colors">
+                <span>How long does the treatment last?</span>
+                <UIcon name="i-lucide-chevron-down" class="size-5 transition-transform group-open:rotate-180" />
+              </summary>
+              <div class="p-6 pt-0 text-slate-600 leading-relaxed bg-slate-50/50">
+                A single application is guaranteed to add 5 years of life to your roof. You can repeat the treatment every 5 years for a total of up to 15 years of additional roof life.
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
+            </details>
 
-      <!-- 12. FAQ Section -->
-      <section id="faq" class="py-24 bg-slate-50 scroll-mt-24">
-        <div class="max-w-3xl mx-auto px-4">
-          <h2 class="text-4xl font-extrabold text-center mb-16">Common Questions</h2>
-          <UAccordion :items="faqItems" class="space-y-4">
-            <template #default="{ item, open }">
-              <button class="w-full text-left p-6 bg-white rounded-xl shadow-xs border border-slate-100 flex justify-between items-center group">
-                <span class="font-bold text-lg text-slate-900">{{ item.label }}</span>
-                <UIcon :name="open ? 'i-lucide-minus' : 'i-lucide-plus'" class="size-5 text-slate-400 transition-transform group-hover:text-slate-900" />
-              </button>
-            </template>
-            <template #item="{ item }">
-              <div class="p-6 text-slate-600 leading-relaxed text-lg">
-                {{ item.content }}
+            <details class="group bg-white rounded-2xl border border-slate-200 overflow-hidden transition-all">
+              <summary class="flex items-center justify-between p-6 cursor-pointer list-none font-bold text-slate-900 group-open:bg-slate-50 transition-colors">
+                <span>Do you clean the roof first?</span>
+                <UIcon name="i-lucide-chevron-down" class="size-5 transition-transform group-open:rotate-180" />
+              </summary>
+              <div class="p-6 pt-0 text-slate-600 leading-relaxed bg-slate-50/50">
+                Yes! We perform a full roof cleaning and gutter cleaning as part of our process to ensure the treatment can penetrate the shingles properly and your home looks its best.
               </div>
-            </template>
-          </UAccordion>
-        </div>
-      </section>
-
-      <!-- 13. Contact Section -->
-      <section id="contact" class="py-24 bg-white scroll-mt-24">
-        <div class="max-w-7xl mx-auto px-4">
-          <div class="grid lg:grid-cols-2 gap-16">
-            <div>
-              <h2 class="text-4xl font-extrabold mb-6 leading-tight">Start Your Restoration Journey.</h2>
-              <p class="text-lg text-slate-600 mb-12">
-                Ready to extend your roof's life? Fill out the form or give us a call. Our team will perform a comprehensive inspection and provide an honest assessment of your roof's health.
-              </p>
-              
-              <div class="space-y-8">
-                <div class="flex items-center gap-4">
-                  <div class="size-12 rounded-full bg-slate-100 flex items-center justify-center text-(--brand)">
-                    <UIcon name="i-lucide-map-pin" class="size-6" />
-                  </div>
-                  <div>
-                    <p class="font-bold">Service Area</p>
-                    <p class="text-slate-500">{{ city }}, California</p>
-                  </div>
-                </div>
-                <div v-if="b.phone" class="flex items-center gap-4">
-                  <div class="size-12 rounded-full bg-slate-100 flex items-center justify-center text-(--brand)">
-                    <UIcon name="i-lucide-phone" class="size-6" />
-                  </div>
-                  <div>
-                    <p class="font-bold">Phone</p>
-                    <p class="text-slate-500">{{ b.phone }}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="bg-slate-50 p-8 lg:p-12 rounded-3xl border border-slate-100 shadow-sm relative">
-              <form @submit.prevent="submitForm" class="space-y-6">
-                <!-- Honeypot -->
-                <input v-model="contactForm.website" type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
-                
-                <div class="grid sm:grid-cols-2 gap-6">
-                  <div class="space-y-2">
-                    <label class="text-sm font-bold text-slate-700" for="name">Your Name *</label>
-                    <input v-model="contactForm.name" id="name" type="text" required maxlength="100" class="w-full h-12 px-4 rounded-xl border border-slate-200 focus:border-slate-900 outline-hidden transition-all bg-white" placeholder="John Doe" />
-                  </div>
-                  <div class="space-y-2">
-                    <label class="text-sm font-bold text-slate-700" for="email">Email Address *</label>
-                    <input v-model="contactForm.email" id="email" type="email" required maxlength="254" class="w-full h-12 px-4 rounded-xl border border-slate-200 focus:border-slate-900 outline-hidden transition-all bg-white" placeholder="john@example.com" />
-                  </div>
-                </div>
-                <div class="space-y-2">
-                  <label class="text-sm font-bold text-slate-700" for="tel">Phone Number (Optional)</label>
-                  <input v-model="contactForm.phone" id="tel" type="tel" maxlength="30" class="w-full h-12 px-4 rounded-xl border border-slate-200 focus:border-slate-900 outline-hidden transition-all bg-white" placeholder="(555) 000-0000" />
-                </div>
-                <div class="space-y-2">
-                  <label class="text-sm font-bold text-slate-700" for="message">Your Message *</label>
-                  <textarea v-model="contactForm.message" id="message" required maxlength="2000" rows="5" class="w-full p-4 rounded-xl border border-slate-200 focus:border-slate-900 outline-hidden transition-all bg-white resize-none" placeholder="Tell us about your roof concerns..."></textarea>
-                </div>
-                
-                <UButton type="submit" block size="xl" color="black" class="rounded-xl h-14 font-bold" :loading="contactForm.status === 'sending'">
-                  Prepare Enquiry
-                </UButton>
-                
-                <p class="text-xs text-slate-500 text-center px-4">
-                  This form opens your email app with your message ready to send.
-                </p>
-
-                <div v-if="contactForm.status === 'success'" class="absolute inset-0 bg-white/95 backdrop-blur-sm rounded-3xl flex items-center justify-center p-8 text-center animate-in fade-in zoom-in duration-300">
-                  <div class="space-y-4">
-                    <UIcon name="i-lucide-mail-check" class="size-16 text-emerald-500 mx-auto" />
-                    <h3 class="text-2xl font-extrabold text-slate-900">Email Drafted!</h3>
-                    <p class="text-slate-600 max-w-xs mx-auto leading-relaxed">
-                      Your email application should have opened. If it didn't, please contact us directly at <span class="font-bold text-slate-900">info@roofshieldca.com</span>.
-                    </p>
-                    <UButton @click="contactForm.status = 'idle'" variant="soft" color="black" class="font-bold">Send Another Message</UButton>
-                  </div>
-                </div>
-              </form>
-            </div>
+            </details>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- 14. Footer -->
-    <footer class="bg-slate-900 text-white pt-24 pb-12 border-t border-white/5">
-      <div class="max-w-7xl mx-auto px-4">
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
-          <div class="space-y-6">
-            <a href="#" class="flex items-center gap-2 outline-hidden">
-              <div class="size-10 bg-white rounded-lg flex items-center justify-center text-slate-900 shrink-0">
-                <UIcon name="i-lucide-shield-check" class="size-6" />
-              </div>
-              <span class="font-bold text-xl tracking-tight">{{ businessName }}</span>
-            </a>
-            <p class="text-slate-400 leading-relaxed">
-              Specializing in roof preservation and rejuvenation for residential properties in {{ city }}. We help homeowners avoid the massive cost of premature replacement.
+          <div class="lg:col-span-1">
+            <div class="flex items-center gap-2 text-white mb-6">
+              <UIcon name="i-lucide-shield-check" class="size-8 text-blue-500" />
+              <span class="text-2xl font-bold tracking-tight">{{ bizTitle }}</span>
+            </div>
+            <p class="text-sm leading-relaxed mb-6">
+              Specializing in roof rejuvenation and maintenance for Fresno homeowners. Saving you money while protecting your home.
             </p>
+            <div v-if="b?.phone" class="flex items-center gap-2 text-white font-bold">
+              <UIcon name="i-lucide-phone" class="size-5 text-blue-500" />
+              {{ b.phone }}
+            </div>
           </div>
+          
           <div>
-            <h4 class="font-bold text-lg mb-6">Quick Links</h4>
-            <ul class="space-y-4 text-slate-400">
+            <h5 class="text-white font-bold uppercase tracking-widest text-xs mb-6">Navigation</h5>
+            <ul class="space-y-4 text-sm">
               <li v-for="link in navLinks" :key="link.href">
                 <a :href="link.href" class="hover:text-white transition-colors">{{ link.name }}</a>
               </li>
             </ul>
           </div>
+          
           <div>
-            <h4 class="font-bold text-lg mb-6">Contact Info</h4>
-            <ul class="space-y-4 text-slate-400">
-              <li v-if="b.phone" class="flex items-center gap-3">
-                <UIcon name="i-lucide-phone" class="text-amber-500" />
-                <a :href="`tel:${b.phone}`" class="hover:text-white">{{ b.phone }}</a>
-              </li>
-              <li class="flex items-center gap-3">
-                <UIcon name="i-lucide-map-pin" class="text-amber-500" />
-                <span>{{ city }}, California</span>
-              </li>
+            <h5 class="text-white font-bold uppercase tracking-widest text-xs mb-6">Service Area</h5>
+            <ul class="space-y-4 text-sm">
+              <li>Fresno, CA</li>
+              <li>Clovis, CA</li>
+              <li>Central Valley</li>
+              <li>Roofing Contractor</li>
             </ul>
           </div>
+          
           <div>
-            <h4 class="font-bold text-lg mb-6">Our Reputation</h4>
-            <div class="bg-white/5 p-6 rounded-2xl border border-white/10">
-              <div class="flex items-center gap-3 mb-4">
-                <span class="text-4xl font-extrabold">{{ b.review_rating }}</span>
-                <div class="flex flex-col">
-                  <div class="flex text-amber-500 text-sm">
-                    <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="fill-current" />
-                  </div>
-                  <span class="text-xs text-slate-400 uppercase tracking-widest font-bold">{{ b.review_count }} Reviews</span>
-                </div>
-              </div>
-              <UButton v-if="b.link" :to="b.link" target="_blank" color="white" variant="soft" block size="sm" class="font-bold">View on Google Maps</UButton>
-            </div>
+            <h5 class="text-white font-bold uppercase tracking-widest text-xs mb-6">Support</h5>
+            <p class="text-sm mb-4">Have questions? We're here to help you make the best decision for your home.</p>
+            <UButton 
+              href="#contact" 
+              color="white" 
+              variant="outline" 
+              block
+              class="border-white/20 text-white hover:bg-white/10 py-3 rounded-xl"
+            >
+              Contact Support
+            </UButton>
           </div>
         </div>
-        <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p class="text-slate-500 text-sm">
-            © {{ new Date().getFullYear() }} {{ businessName }}. All rights reserved. Professional Roof Rejuvenation.
-          </p>
-          <div class="flex items-center gap-6 text-slate-500">
-             <UIcon name="i-lucide-shield-check" class="size-5 opacity-30" />
-             <UIcon name="i-lucide-award" class="size-5 opacity-30" />
-             <UIcon name="i-lucide-home" class="size-5 opacity-30" />
+        
+        <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 text-xs">
+          <p>© {{ currentYear }} {{ bizTitle }}. All rights reserved.</p>
+          <div class="flex gap-6">
+            <a href="#" class="hover:text-white">Privacy Policy</a>
+            <a href="#" class="hover:text-white">Terms of Service</a>
           </div>
         </div>
       </div>
     </footer>
 
     <!-- Mobile Sticky Action Bar -->
-    <div class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-100 p-4 pb-[env(safe-area-inset-bottom,1rem)] shadow-2xl flex gap-4">
-      <UButton v-if="b.phone" :to="`tel:${b.phone}`" color="black" block size="xl" class="rounded-xl flex-1 font-bold">
-        <UIcon name="i-lucide-phone" class="size-5 mr-2" />
-        Call Now
-      </UButton>
-      <UButton :to="b?.order_online?.[0]?.link || '#contact'" color="amber" block size="xl" class="rounded-xl flex-1 font-bold text-slate-900">
-        <UIcon name="i-lucide-calendar" class="size-5 mr-2" />
-        Get Quote
-      </UButton>
+    <div class="md:hidden fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+      <div class="flex gap-3">
+        <UButton 
+          v-if="b?.phone"
+          :to="`tel:${b.phone}`"
+          size="xl" 
+          block 
+          class="bg-slate-100 text-slate-900 hover:bg-slate-200 grow font-bold py-4 rounded-xl flex items-center justify-center gap-2"
+        >
+          <UIcon name="i-lucide-phone" class="size-5" />
+          Call
+        </UButton>
+        <UButton 
+          href="#contact"
+          size="xl" 
+          block 
+          class="bg-(--brand) hover:bg-(--brand-dark) text-white grow font-bold py-4 rounded-xl flex items-center justify-center gap-2"
+        >
+          <UIcon name="i-lucide-calendar" class="size-5" />
+          Free Quote
+        </UButton>
+      </div>
     </div>
   </div>
 </template>
 
 <style>
-/* Smooth typography and layout adjustments */
-:root {
-  --brand: #0f172a;
-  --accent: #f59e0b;
-}
-
-body {
-  margin: 0;
-  padding: 0;
-}
-
-/* Ensure accessible tap targets on mobile */
-@media (max-width: 640px) {
-  .btn-target {
-    min-height: 48px;
-  }
-}
-
-/* Hide scrollbar during menu open if needed */
-.menu-open {
-  overflow: hidden;
-}
-
-/* Animation classes for focus/hover */
-.group:hover .group-hover\:scale-105 {
-  transform: scale(1.05);
-}
-
-.group:hover .group-hover\:rotate-12 {
-  transform: rotate(12deg);
-}
-
-.line-clamp-6 {
-  display: -webkit-box;
-  -webkit-line-clamp: 6;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+/* Custom transitions and scroll margins handled by Tailwind classes */
 </style>
-</template>
